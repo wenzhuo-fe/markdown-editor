@@ -1,6 +1,8 @@
  <script setup lang="ts">
  import { usedocumentStore } from '@/stores/document';
-import { ref } from 'vue';
+import { nanoid } from 'nanoid';
+import { ref,nextTick } from 'vue';
+
  const documentStore = usedocumentStore()
 
 
@@ -161,9 +163,191 @@ const blockquote  = () => {
   documentStore.activeDocument.content =
     before + '>' + ' ' + selected + after
 }
+// 无序列表
+const unorderedList = () => {
+   const start = textareaRef.value?.selectionStart
+
+  if (start === undefined) return
+
+  const content = documentStore.activeDocument.content
+
+  // 找到当前行的起始位置
+  const lineStart = content.lastIndexOf('\n', start - 1) + 1
+
+  // 找到当前行的结束位置
+  const lineEndIndex = content.indexOf('\n', start)
+  const lineEnd = lineEndIndex === -1 ? content.length : lineEndIndex
+
+  const before = content.slice(0, lineStart)
+  const selected = content.slice(lineStart, lineEnd)
+  const after = content.slice(lineEnd)
+
+  documentStore.activeDocument.content =
+    before + '-'+ selected + after
+}
+// 有序列表
+const orderedList = () => {
+   const start = textareaRef.value?.selectionStart
+
+  if (start === undefined) return
+
+  const content = documentStore.activeDocument.content
+
+  // 找到当前行的起始位置
+  const lineStart = content.lastIndexOf('\n', start - 1) + 1
+
+  // 找到当前行的结束位置
+  const lineEndIndex = content.indexOf('\n', start)
+  const lineEnd = lineEndIndex === -1 ? content.length : lineEndIndex
+
+  const before = content.slice(0, lineStart)
+  const selected = content.slice(lineStart, lineEnd)
+  const after = content.slice(lineEnd)
+
+  documentStore.activeDocument.content =
+    before + '1.'+ selected + after
+}
+
+// 任务列表
+const task = () => {
+  const start = textareaRef.value?.selectionStart
+
+  if (start === undefined) return
+
+  const content = documentStore.activeDocument.content
+
+  // 找到当前行的起始位置
+  const lineStart = content.lastIndexOf('\n', start - 1) + 1
+
+  // 找到当前行的结束位置
+  const lineEndIndex = content.indexOf('\n', start)
+  const lineEnd = lineEndIndex === -1 ? content.length : lineEndIndex
+
+  const before = content.slice(0, lineStart)
+  const selected = content.slice(lineStart, lineEnd)
+  const after = content.slice(lineEnd)
+
+  documentStore.activeDocument.content =
+    before + '- [ ] '+ selected + after
+}
+
+const linecode = () => {
+   const start = textareaRef.value?.selectionStart
+  const end = textareaRef.value?.selectionEnd
+
+  if (start === undefined || end === undefined) return
+
+  const content = documentStore.activeDocument.content
+  
+  // 切割成三段
+  const before = content.slice(0, start)
+  const selected = content.slice(start, end)
+  const after = content.slice(end)
+
+  documentStore.activeDocument.content =
+    before + '`' + selected + '`' + after
+}
+
+const blockcode = () => {
+  const textarea = textareaRef.value
+  if (!textarea) return
+  const start = textarea?.selectionStart
+  const end = textarea?.selectionEnd
+  const content = textarea?.value
+  
+  const selectedText = content.slice(start, end)
+
+  const before = content.slice(0, start)
+  const after = content.slice(end)
+
+  const insertText = `\`\`\`javascript\n${selectedText}\n\`\`\``
+
+  documentStore.activeDocument.content =
+    before + '\n' + insertText + '\n' + after
+}
 
 
-defineExpose({ bold,underline,italic,strikethrough,title,subscript,superscript,blockquote })
+
+const insertLink = () => {
+  const url = window.prompt('请输入链接地址')
+
+ if (url === null) return 
+  const textarea = textareaRef.value
+  if (!textarea) return
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const content = textarea.value
+ 
+  const selectedText = content.slice(start, end)
+  const before = content.slice(0, start)
+  const after = content.slice(end)
+
+  const moren = '无注释'
+  const insertText = selectedText.length === 0?  `[${moren}](${url})` : `[${selectedText}](${url})` 
+
+  documentStore.activeDocument.content =
+    before + insertText + after
+
+
+    nextTick(() => {
+      
+    textarea.focus({ preventScroll: true })
+    const desc = selectedText || moren
+    const urlStart = start+3+desc.length
+    textarea.setSelectionRange(urlStart, urlStart + url.length)
+  })
+}
+
+const insertphotoLink = () => {
+  
+  const textarea = textareaRef.value
+  if (!textarea) return
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const content = textarea.value
+
+  const before = content.slice(0,start)
+  const selectedText = content.slice(start,end)
+  const after = content.slice(end)
+ 
+  const text =   `![${selectedText}]()` 
+
+  documentStore.activeDocument.content = before+text+after
+
+  
+}
+
+
+
+const uploadImage = (file: File) => {
+
+   const url = URL.createObjectURL(file)
+  const textarea = textareaRef.value
+  if (!textarea) return
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const content = textarea.value
+  
+  const selectedText = content.slice(start,end)
+  const before = content.slice(0,start)
+  const after = content.slice(end)
+
+  const photo = selectedText.length=== 0?  `![${file.name}](${url})` : `![${selectedText}](${url})`
+
+  documentStore.activeDocument.content = before+photo+after
+
+    nextTick(() => {
+      
+    textarea.focus()
+    // TODO: setSelectionRange(?, ?)
+    const desc = selectedText || file.name
+   const urlStart = start + 4 + desc.length
+   textarea.setSelectionRange(urlStart, urlStart + url.length)
+  })
+}
+
+
+defineExpose({ bold,underline,italic,strikethrough,title,subscript,superscript,blockquote,unorderedList,orderedList,task,linecode,blockcode,insertLink,insertphotoLink,uploadImage })
  </script>
  
  <template>

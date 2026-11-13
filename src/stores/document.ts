@@ -5,6 +5,13 @@ export interface DocumentItem {
   title: string
   content: string
 }
+
+interface taskItem {
+  id: string
+  title:string
+  completed:boolean
+}
+
 export const usedocumentStore = defineStore('document', () => {
   // 默认值
   let defaultDocument = {
@@ -16,6 +23,9 @@ export const usedocumentStore = defineStore('document', () => {
   let activeId = ref("")
   //  保存数据变量
  let documentList = ref<DocumentItem[]>([defaultDocument])
+
+ let taskList=ref<taskItem[]>([])
+
 //  computed动态计算当前选中目标
   const activeDocument = computed(() => documentList.value.find(item => item.id === activeId.value) ?? defaultDocument)
 
@@ -23,7 +33,8 @@ export const usedocumentStore = defineStore('document', () => {
   defaultDocument,
   documentList,
   activeId,
-  activeDocument
+  activeDocument,
+  taskList
  }
 },{
   persist:true

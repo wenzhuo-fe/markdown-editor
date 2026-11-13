@@ -110,6 +110,19 @@ mermaid.initialize({
 const documentStore = usedocumentStore()
 
 const preview  =  computed(() => marked.parse(documentStore.activeDocument.content,{breaks:true}))
+
+watch(preview, async() => {
+  
+   await nextTick()
+
+  const domList = previewRef.value?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+  if (!domList?.length) return
+  domList.forEach((dom:HTMLInputElement) => {
+   dom.disabled = false
+  })
+},{immediate:true})
+
+
 // 监听表格，更新后就执行渲染1
 watch(preview, async () => {
   
@@ -163,13 +176,15 @@ watch(preview, async () => {
 
 onUnmounted(() => disposeCharts())
 
+const handletaskClick = (event:MouseEvent) => {
 
+}
 
 </script>
 
 <template>
   <div class="pane-content">
-    <div class="markdown-preview" v-html="preview" ref="previewRef">
+    <div class="markdown-preview" v-html="preview" ref="previewRef" @click="handletaskClick">
       
     </div>
   </div>
@@ -196,6 +211,9 @@ onUnmounted(() => disposeCharts())
     line-height: 1.8;
     overflow-wrap: break-word;
     background: #fff;
+    :deep(li:has(input[type="checkbox"])) {
+    list-style: none;
+  }
     :deep(blockquote) {
   margin: 12px 0;
   padding: 8px 16px;
@@ -203,6 +221,39 @@ onUnmounted(() => disposeCharts())
   background: #f5f6f7;
   color: #666;
 }
+   :deep(code:not(pre code)) {
+    padding: 2px 5px;
+    margin: 0 2px;
+    background-color: #f1f1f1;
+    border-radius: 4px;
+    color: #c7254e;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.9em;
+  }
+  :deep(pre) {
+    margin: 16px 0;
+    padding: 16px;
+    overflow-x: auto;
+    background-color: #f6f8fa;
+    border: 1px solid #d1d9e0;
+    border-radius: 6px;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  :deep(pre code) {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    color: #24292f;
+    font-family: Consolas, Monaco, 'Courier New', monospace;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: pre;
+  }
   }
 }
+
 </style>

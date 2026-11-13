@@ -38,13 +38,45 @@ const handleBlockquote = () => {
   editorRef.value?.blockquote()
 }
 
+const handleunorderedList = () => {
+  editorRef.value?.unorderedList()
+}
+
+const handleorderedList = () => {
+  editorRef.value?.orderedList()
+}
+
+const handletaskList = () => {
+  editorRef.value?.task()
+}
+
+const handellineCode = () => {
+  editorRef.value?.linecode()
+}
+
+const handleblockCode = () => {
+  editorRef.value?.blockcode()
+}
+
+const handleinsertLink = () => {
+  editorRef.value?.insertLink()
+}
+
+const handleinsertphotoLink = () => {
+  editorRef.value?.insertphotoLink()
+}
+const handleuploadImage = (file: File) => {
+  editorRef.value?.uploadImage(file)
+  
+}
+
 </script>
 
 <template>
   <div class="editor-layout">
     <!-- 顶部工具栏 -->
     <header class="editor-header">
-      <Header @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  :title="editorRef?.title"  />
+      <Header  @blockcode="handleblockCode" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
     </header>
 
     <!-- 左右编辑区域 -->
