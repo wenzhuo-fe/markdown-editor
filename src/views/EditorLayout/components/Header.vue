@@ -13,7 +13,6 @@ const dropdown6   = useDropdown()
 const dropdown7 = useDropdown()
 const fileInputRef = ref<HTMLInputElement>()
 const sizingInputRef = ref<HTMLInputElement>()
-const sizingPanelRef = ref<HTMLElement>()
 // props方法 通过传递兄弟组件含参函数
 interface Props {
   title?: (num: number) => void
@@ -125,8 +124,10 @@ const onResizeDown = (e:MouseEvent,dir:string) => {
   window.addEventListener('mousemove', onResizeMove) 
   window.addEventListener('mouseup', onResizeUp)
   
+  e.preventDefault()
 }
 // 把手移动逻辑 由边来决定
+const clamp = (val: number, min: number, max: number) => Math.min(Math.max(val, min), max)  //边界公式
 let imgWidth = 0
 let imgHeight = 0
 const onResizeMove = (e:MouseEvent) => {
@@ -136,31 +137,27 @@ const onResizeMove = (e:MouseEvent) => {
 
    if (resizeDir.includes('e')) {
   const newW = startBox.width+dx   // 右边缘跟鼠标
-  if (newW>=20 && cropBox.x+newW<=imgWidth) {
-    cropBox.width = newW
-  }
+ cropBox.width = Math.min(Math.max(newW,20),imgWidth-cropBox.x)
   }
   if (resizeDir.includes('s')) {
     const newH = startBox.height + dy  // 下边缘跟鼠标
-  if (newH >= 20 && cropBox.y + newH <= imgHeight) {
-    cropBox.height = newH
-  }    
+ cropBox.height = Math.min(Math.max(newH,20),imgWidth-cropBox.y)
   }
   if (resizeDir.includes('w')) {
-       const newX = startBox.x + dx               // 左边缘跟鼠标
-        const newW = startBox.width - dx      // 右边缘不动 → 一加一减
-        if (newW >= 20 && newX >= 0) {
-    cropBox.x = newX
-    cropBox.width = newW
-  }
+       const rightEdge = startBox.x + startBox.width   // 右边缘：定死的锚点
+
+// 只夹 x：下限 0（不出左边），上限 rightEdge - 20（保证剩至少 20 宽）
+cropBox.x = clamp(startBox.x + dx, 0, rightEdge - 20)
+
+// width 不夹了，直接从锚点反推 —— 上限用尽时 width 自动 = 20，天然满足最小宽度
+cropBox.width = rightEdge - cropBox.x
   }
   if (resizeDir.includes('n')) {
-   const newY  = startBox.y + dy                  // 上边缘跟鼠标
-  const newH  = startBox.height - dy
-  if (newH >= 20 && newY >= 0) {
-    cropBox.y = newY
-    cropBox.height = newH
-  }
+   const bottomEdge = startBox.y+startBox.height
+
+   cropBox.y=clamp(startBox.y+dy,0,bottomEdge-20)
+
+   cropBox.height = bottomEdge-cropBox.y
   }
 }
 
@@ -168,7 +165,7 @@ const onResizeUp = () => {
 window.removeEventListener('mousemove', onResizeMove)
   window.removeEventListener('mouseup', onResizeUp)
 }
- 
+  //预览区渲染函数
   const drawPreview = () => {
   if (!img || !canvasRef.value) return
   const ctx = canvasRef.value.getContext('2d')!
@@ -216,12 +213,31 @@ const removeCropImg = () => {
   if (cropImgUrl.value) {
     URL.revokeObjectURL(cropImgUrl.value)
     cropImgUrl.value = ''
-     
+     const canvas = canvasRef.value
+     if (canvas) {
+      const ctx = canvas.getContext('2d')!
+       ctx.clearRect(0, 0, canvas.width, canvas.height)
+     }
+     img = null          
+  imgLoaded = false   
+  imgWidth = 0
+  imgHeight = 0
   }
     sizingInputRef.value && (sizingInputRef.value.value = '')  // 让同一张图能重选
 }
 
-
+// 上传事件
+const onUpload = () => {
+  const canvas = canvasRef.value!
+ canvas.toBlob((blob: Blob | null) => {
+  if (!blob) return
+  const file = new File([blob], 'crop.png', { type: 'image/png' })
+  // file 和 <input type="file"> 选出来的 file 是同一个东西
+  // 直接走现有的上传逻辑
+  emit('uploadImage',file)
+  dropdown7.sizingLeave()
+}, 'image/png')
+}
 
 
  </script>
@@ -325,7 +341,7 @@ const removeCropImg = () => {
 
 
     <div class="modal-footer">
-      <button class="primary-btn">上传</button>
+      <button class="primary-btn" @click="onUpload">上传</button>
     </div>
 
     </div>
@@ -552,6 +568,7 @@ const removeCropImg = () => {
 }     
   .image {
     .cropimage {
+      user-select: none;
       position: relative;       
       .crop-box {
       position: absolute;
