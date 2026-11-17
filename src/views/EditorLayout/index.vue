@@ -70,13 +70,17 @@ const handleuploadImage = (file: File) => {
   
 }
 
+const handleCreateMermaid = (mermaidClass:string) => {
+  editorRef.value?.createMermaid(mermaidClass)
+}
+
 </script>
 
 <template>
   <div class="editor-layout">
     <!-- 顶部工具栏 -->
     <header class="editor-header">
-      <Header  @blockcode="handleblockCode" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
+      <Header  @blockcode="handleblockCode" @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
     </header>
 
     <!-- 左右编辑区域 -->

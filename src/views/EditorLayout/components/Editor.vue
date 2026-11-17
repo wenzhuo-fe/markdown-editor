@@ -1,6 +1,7 @@
  <script setup lang="ts">
  import { usedocumentStore } from '@/stores/document';
 import { nanoid } from 'nanoid';
+import { diagramTemplates } from '@/utils/markdown'
 import { ref,nextTick } from 'vue';
 
  const documentStore = usedocumentStore()
@@ -346,8 +347,26 @@ const uploadImage = (file: File) => {
   })
 }
 
+const createMermaid = (type:string) => {
+  const tpl = diagramTemplates[type];   // 查表
+  if (!tpl) return;
+  
+const textarea = textareaRef.value
+  if (!textarea) return
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const content = textarea.value
 
-defineExpose({ bold,underline,italic,strikethrough,title,subscript,superscript,blockquote,unorderedList,orderedList,task,linecode,blockcode,insertLink,insertphotoLink,uploadImage })
+  const before = content.slice(0,start)
+  const selectedText = content.slice(start,end)
+  const after = content.slice(end)
+
+  documentStore.activeDocument.content = selectedText.length===0?  before+ '\n' + tpl + '\n' + selectedText+after : before+ '\n' + tpl +'\n' +after
+
+}
+
+
+defineExpose({ bold,underline,italic,strikethrough,title,subscript,superscript,blockquote,unorderedList,orderedList,task,linecode,blockcode,insertLink,insertphotoLink,uploadImage,createMermaid})
  </script>
  
  <template>

@@ -1,8 +1,19 @@
  <script setup lang="ts">
 import { ref,reactive, watch } from 'vue';
  
-import { useDropdown } from '@/composables/dropdown';
+import { usedocumentStore } from '@/stores/document';
+const documentStore = usedocumentStore()
 
+import { useDropdown } from '@/composables/usedropDown'
+import { computed } from 'vue';
+//解析所用import
+import mermaid from 'mermaid'
+import * as echarts from 'echarts'
+//封装函数的公共部分
+import { useDomReady } from '@/composables/useDomReady'
+import JSON5 from 'json5'
+import { onUnmounted } from 'vue'
+import { nextTick } from 'vue';
 // 每一个下拉菜单都调用一次函数
 const dropdown1   = useDropdown()
 const dropdown2   = useDropdown()
@@ -10,7 +21,8 @@ const dropdown3   = useDropdown()
 const dropdown4   = useDropdown()
 const dropdown5   = useDropdown()
 const dropdown6   = useDropdown()
-const dropdown7 = useDropdown()
+const dom1 = useDropdown()
+const dom2 = useDropdown()
 const fileInputRef = ref<HTMLInputElement>()
 const sizingInputRef = ref<HTMLInputElement>()
 // props方法 通过传递兄弟组件含参函数
@@ -22,7 +34,7 @@ interface Props {
 const props = defineProps<Props>()
 
 
- const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage'])
+ const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid'])
  
 
 
@@ -48,7 +60,7 @@ const triggerUpload = () => {
 }
 // 裁剪上传
 const sizingUpload = () => {
-  dropdown7.sizingEnter()
+  dom1.sizingEnter()
 }
 
 
@@ -235,9 +247,102 @@ const onUpload = () => {
   // file 和 <input type="file"> 选出来的 file 是同一个东西
   // 直接走现有的上传逻辑
   emit('uploadImage',file)
-  dropdown7.sizingLeave()
+  dom1.sizingLeave()
 }, 'image/png')
 }
+
+
+
+// 表格滑动逻辑 事件委托
+const getIndex = (el: Element)  =>
+  Array.from(el.parentElement?.children ?? []).indexOf(el);
+
+const handleMouseOver = (e:MouseEvent) => {
+
+  const target = e.target as HTMLElement | null; //收窄
+  if (!target) return;
+
+  const cell = target.closest<HTMLDivElement>('.md-editor-table-shape-col');
+  if (!cell) return;
+
+  const rowEl = cell.closest<HTMLDivElement>('.md-editor-table-shape-row');
+  if (!rowEl || !rowEl.parentElement) return;
+
+  const r = getIndex(rowEl);  // 行号
+  const c = getIndex(cell);   // 列号
+
+
+ document
+    .querySelectorAll('.md-editor-table-shape-col')
+    .forEach((col, i) => {
+      const ri = Math.floor(i / 6);  // 每行 6 个，算出行号
+      const ci = i % 6;
+      col.classList.toggle('is-active', ri <= r && ci <= c);
+    });
+
+
+}
+
+  const handleMouseLeave = (e:MouseEvent) => {
+
+    document.querySelectorAll('.md-editor-table-shape-col.is-active')
+    .forEach((el) => el.classList.remove('is-active'))
+  }
+
+// mermaid图 事件委托
+const handleMermaid = (e:MouseEvent) => {
+
+  const target = e.target as HTMLElement | null
+  if(!target) return
+
+  const li = target.closest('li')
+  if(!li) return
+  
+  emit('createMermaid',li.dataset.type as string)
+
+}
+
+//打印
+const pdfCaptureRef = ref<HTMLElement | null>(null)
+import { renderMarkdown } from '@/utils/pdfCapture';
+
+const preview = computed(() => (renderMarkdown(documentStore.activeDocument.content)))
+
+import { useChartRender } from '@/composables/useChartRender';
+// mermaid + echarts 渲染与销毁，全在这一个 composable 里
+useChartRender(preview, pdfCaptureRef,dom2.visible);
+
+const printing = ref(false);
+//导出打印
+const handlePrint = () => {
+  if (printing.value) return;
+  printing.value = true;
+
+  const preview = pdfCaptureRef.value;
+  if (!preview) {
+    printing.value = false;
+    return;
+  }
+
+  const clone = preview.cloneNode(true) as HTMLElement;
+  clone.classList.add('print-clone');
+  document.body.appendChild(clone);
+
+  // 不再动 #app 的内联样式，只给 body 挂个标记类
+  document.body.classList.add('printing');
+
+  const restore = () => {
+    clone.remove();
+    document.body.classList.remove('printing');
+    printing.value = false;
+    window.onafterprint = null;
+  };
+
+  window.onafterprint = restore;
+  window.print();
+  restore();
+};
+
 
 
  </script>
@@ -290,7 +395,7 @@ const onUpload = () => {
 />上传图片</li><li  @click="sizingUpload" class="md-editor-menu-item md-editor-menu-item-image" role="menuitem" tabindex="0">裁剪上传</li></ul></div></div>
   <!-- 裁剪上传部分dom -->
    <!-- 黑色遮罩层 -->
-   <div class="modal-overlay" v-if="dropdown7.visible.value">
+   <div class="modal-overlay" v-if="dom1.visible.value">
 
     <div class="modal-dialog">
 
@@ -298,7 +403,7 @@ const onUpload = () => {
       <span class="modal-title">裁剪图片上传</span>
       <div class="modal-actions">
         <button class="icon-btn" title="放大">⛶</button>
-        <button class="icon-btn" title="关闭" @click="dropdown7.sizingLeave()">✕</button>
+        <button class="icon-btn" title="关闭" @click="dom1.sizingLeave()">✕</button>
       </div>
     </div>
 
@@ -349,16 +454,18 @@ const onUpload = () => {
     </div>
 
         <!-- v-if -->
-        <div   @mouseenter="dropdown3.enter" @mouseleave="dropdown3.leave"  class="md-editor-table-wrapper">
-          <button class="md-editor-toolbar-item" title="表格" aria-label="表格" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-table md-editor-icon" aria-hidden="true"><path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg><!----></button>
-          <div  v-if="dropdown3.visible.value"  class="md-editor-dropdown md-editor-dropdown-hidden" style="inset-block-start: 28.9815px; inset-inline-start: 468.481px;"><div class="md-editor-dropdown-overlay"><div class="md-editor-table-shape"><!--[--><div class="md-editor-table-shape-row"><!--[--><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><!--]--></div><div class="md-editor-table-shape-row"><!--[--><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><!--]--></div><div class="md-editor-table-shape-row"><!--[--><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><!--]--></div><div class="md-editor-table-shape-row"><!--[--><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><!--]--></div><!--]--></div></div></div>
+        <div    @mouseenter="dropdown3.enter" @mouseleave="dropdown3.leave"  class="md-editor-table-wrapper">
+          <button   class="md-editor-toolbar-item" title="表格" aria-label="表格" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-table md-editor-icon" aria-hidden="true"><path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg><!----></button>
+          <div   v-if="dropdown3.visible.value"  class="md-editor-dropdown md-editor-dropdown-hidden" style="inset-block-start: 28.9815px; inset-inline-start: 468.481px;"><div class="md-editor-dropdown-overlay">
+            <div  @mouseover="handleMouseOver" @mouseleave="handleMouseLeave" class="md-editor-table-shape"><!--[--><div class="md-editor-table-shape-row"><!--[--><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><!--]--></div><div class="md-editor-table-shape-row"><!--[--><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><!--]--></div><div class="md-editor-table-shape-row"><!--[--><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><!--]--></div><div class="md-editor-table-shape-row"><!--[--><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><div class="md-editor-table-shape-col"><div class="md-editor-table-shape-col-default"></div></div><!--]--></div><!--]--></div></div></div>
         </div>
 
         <!-- v-if -->
         <div  @mouseenter="dropdown4.enter" @mouseleave="dropdown4.leave"  class="md-editor-memrmaid-wrapper">
                   <button class="md-editor-toolbar-item" title="mermaid图" aria-label="mermaid图" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-area lucide-area-chart md-editor-icon" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M7 11.207a.5.5 0 0 1 .146-.353l2-2a.5.5 0 0 1 .708 0l3.292 3.292a.5.5 0 0 0 .708 0l4.292-4.292a.5.5 0 0 1 .854.353V16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z"></path></svg><!----></button>
 
-        <div  v-if="dropdown4.visible.value"  class="md-editor-dropdown md-editor-dropdown-hidden" style="inset-block-start: 28.9815px; inset-inline-start: 536.481px;"><div class="md-editor-dropdown-overlay"><ul class="md-editor-menu" role="menu"><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0">流程图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0">时序图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0">甘特图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0">类图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0">状态图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0">饼图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0">关系图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0">旅程图</li></ul></div></div>
+        <div  v-if="dropdown4.visible.value"  class="md-editor-dropdown md-editor-dropdown-hidden" style="inset-block-start: 28.9815px; inset-inline-start: 536.481px;"><div class="md-editor-dropdown-overlay">
+          <ul  @click="handleMermaid"   class="md-editor-menu" role="menu"><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0" data-type="flowchart">流程图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0" data-type="sequence">时序图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0" data-type="gantt">甘特图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0" data-type="class">类图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0" data-type="state">状态图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0" data-type="pie">饼图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0" data-type="er">关系图</li><li class="md-editor-menu-item md-editor-menu-item-mermaid" role="menuitem" tabindex="0" data-type="journey">旅程图</li></ul></div></div>
 
         </div>
         <!-- v-if -->
@@ -377,8 +484,33 @@ const onUpload = () => {
           <!-- 插入表情 -->
         </div>
 
-        <button  class="md-editor-toolbar-item" title="导出为PDF" type="button"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-printer md-editor-icon" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg><!----><!--]--></button>
+        <button @click="dom2.sizingEnter"  class="md-editor-toolbar-item" title="导出为PDF" type="button"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-printer md-editor-icon" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg><!----><!--]--></button>
+        <div class="modal-overlay" v-if="dom2.visible.value">
+          <div class="export-panel">
+
+    <div class="export-header">
+      <span class="export-title">导出为PDF</span>
+      <button class="export-close" @click="dom2.sizingLeave">×</button>
+    </div>
+
+    <div class="export-body">
+      
+      <div ref="pdfCaptureRef" class="export-preview">
+        <div v-html="preview">
+
+        </div>
+      </div>
+    </div>
+
+    <div class="export-footer">
+      <button  @click="handlePrint" class="btn-export">导出</button>
+    </div>
+
+  </div>
+        </div>
+        
         <div class="md-editor-divider"></div>
+
 
         <button class="md-editor-toolbar-item" title="后退" aria-label="后退" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-reply md-editor-icon" aria-hidden="true"><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path><path d="m9 17-5-5 5-5"></path></svg><!----></button>
 
@@ -405,7 +537,7 @@ const onUpload = () => {
 
 <button class="md-editor-toolbar-item" title="目录" aria-label="目录" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-tree md-editor-icon" aria-hidden="true"><path d="M8 5h13"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="M3 10a2 2 0 0 0 2 2h3"></path><path d="M3 5v12a2 2 0 0 0 2 2h3"></path></svg><!----></button>
 
-        <button class="md-editor-toolbar-item" title="源码地址" aria-label="源码地址" type="button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon md-editor-icon"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg><!----></button>
+        <button class="md-editor-toolbar-item" title="源码地址" aria-label="源码地址" type="button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon md-editor-icon"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"><a href=""></a></path></svg></button>
       </div>
     </div>
   </div>
@@ -468,10 +600,10 @@ const onUpload = () => {
 .md-editor-dropdown {
   position: absolute;
   top: calc(100% + 5px);
-  left: -30px !important;
+  left: -27px !important;
   z-index: 100;
 
-  width: 80px;
+  
   padding: 5px;
   background-color: #fff;
   border: 1px solid #e5e7eb;
@@ -481,6 +613,7 @@ const onUpload = () => {
 
 /* 菜单 */
 .md-editor-menu {
+  
   list-style: none;
   margin: 0;
   padding: 0;
@@ -488,6 +621,9 @@ const onUpload = () => {
 
 /* 菜单选项 */
 .md-editor-menu-item {
+  white-space: nowrap;      /* 1. 禁止换行 */
+  overflow: hidden;         /* 2. 超出部分裁掉 */
+  text-overflow: ellipsis;  /* 3. 裁掉的地方显示省略号… */
   padding: 8px 12px;
   font-size: 12px;
   text-align: center;
@@ -498,6 +634,46 @@ const onUpload = () => {
     background-color: #f0f1f2;
   }
 }
+// 表格部分样式
+
+.md-editor-dropdown:has(.md-editor-table-shape) {
+  padding: 0;
+  left: -50px !important;;
+} //has修改单个不改变公共样式
+
+.md-editor-table-shape {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* 每一行：横向排方块 */
+.md-editor-table-shape-row {
+  display: flex;
+  gap: 4px;
+}
+
+/* 小方块：尺寸 + 颜色 */
+.md-editor-table-shape-col-default       {
+  width: 16px;
+  height: 16px;
+  background: #e5e7eb;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 0.5s; 
+}
+
+/* 悬停反馈 */
+.md-editor-table-shape-col.is-active .md-editor-table-shape-col-default {
+  background: #3b82f6;   /* 换成你的主题色 */
+}
+
+
+
 .md-editor-divider {
   width: 1px;
   height: 22px;
@@ -572,8 +748,8 @@ const onUpload = () => {
       position: relative;       
       .crop-box {
       position: absolute;
-      border: 1px solid #409eff;       /* 白色虚线框，裁剪软件的经典长相 */
-      cursor: move;                  /* 鼠标移上去变"移动"手势 */
+      border: 1px solid #409eff;       
+      cursor: move;               
       }
     }
     .crop-box {
@@ -621,5 +797,128 @@ const onUpload = () => {
     }
  }
  }
- 
+
+ .export-panel {
+  width: 800px;
+  height: 600px;
+  border-radius: 8px;              /* 弹窗圆角，和截图一致 */
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);  /* 立体感，不然像贴在页面上 */
+  background-color: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;     
+ }
+
+ .export-header {
+  display: flex;
+  justify-content: space-between;
+  padding:15px;
+  align-items: center;
+    border-bottom: 1px solid #e5e7eb;   /* 和 body 分一条线，截图里有 */
+ }
+ .export-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2937;
+}
+  .export-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 4px;
+  background: #fff;
+  color: #6b7280;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.export-close:hover {
+  border-color: #9ca3af;
+  color: #1f2937;
+}
+
+ .export-body {
+  overflow: hidden;               /* 自己不滚，滚交给里面的 preview */
+  padding: 0 20px;
+  flex: 1;
+  .export-preview {
+  height: 100%;                   /* 不再写死 53vh，跟随 body 弹性变化 */
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 4px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #374151;
+}
+ }
+.export-preview li:has(input[type="checkbox"]) {
+  list-style: none;
+}
+
+.export-preview blockquote {
+  margin: 12px 0;
+  padding: 8px 16px;
+  border-left: 4px solid #409eff;
+  background: #f5f6f7;
+  color: #666;
+}
+
+.export-preview code:not(pre code) {
+  padding: 2px 5px;
+  margin: 0 2px;
+  background-color: #f1f1f1;
+  border-radius: 4px;
+  color: #c7254e;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 0.9em;
+}
+
+.export-preview pre {
+  margin: 16px 0;
+  padding: 16px;
+  overflow-x: auto;
+  background-color: #f6f8fa;
+  border: 1px solid #d1d9e0;
+  border-radius: 6px;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+.export-preview pre code {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: #24292f;
+  font-family: Consolas, Monaco, 'Courier New', monospace;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre;
+}
+.export-footer {
+  padding: 14px 20px;
+  border-top: 1px solid #e5e7eb;   /* 和 body 分一条线 */
+  display: flex;
+  justify-content: center;
+}
+
+.btn-export {
+  padding: 8px 24px;
+  border: 1px solid #e6e6e6;
+  border-radius: 4px;
+  background: #ffffff;            /* 主色，和编辑器主题色统一的话更好 */
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-export:hover {
+  background: #e5e7eb;
+}
+.btn-export:disabled {
+  background: #93c5fd;
+  cursor: not-allowed;
+}
+
  </style>
