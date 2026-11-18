@@ -1,7 +1,7 @@
   <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { usedocumentStore } from '@/stores/document';
-import { renderMarkdown } from '@/utils/pdfCapture';        // ← 换到正确位置
+import { renderMarkdown } from '@/utils/renderMarkdown';        // ← 换到正确位置
 import { useDomReady } from '@/composables/useDomReady';
 import { useChartRender } from '@/composables/useChartRender';
 

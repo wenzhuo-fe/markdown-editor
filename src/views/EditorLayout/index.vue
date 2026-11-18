@@ -3,7 +3,9 @@
 import Header from './components/Header.vue'
 import Editor from './components/Editor.vue'
 import Preview from './components/Preview.vue'
+import directory from './components/Directory.vue';
 import { ref } from 'vue';
+import Directory from './components/Directory.vue';
 
 
 
@@ -74,16 +76,23 @@ const handleCreateMermaid = (mermaidClass:string) => {
   editorRef.value?.createMermaid(mermaidClass)
 }
 
+const handleCreateKatex = (type:string) => {
+  editorRef.value?.createKatex(type)
+}
+
+const handleCreateEmojy = (emojy:string) => {
+  editorRef.value?.createEmojy(emojy)
+}
 </script>
 
 <template>
   <div class="editor-layout">
     <!-- 顶部工具栏 -->
     <header class="editor-header">
-      <Header  @blockcode="handleblockCode" @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
+      <Header  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
     </header>
 
-    <!-- 左右编辑区域 -->
+    <!-- 左右编辑区域与目录 -->
     <main class="editor-main">
       <section class="editor-pane">
         <div class="pane-header">
@@ -104,6 +113,21 @@ const handleCreateMermaid = (mermaidClass:string) => {
           <Preview />
         </div>
       </section>
+      <section class="directory-pane" >
+        <div class="pane-header">
+          <span class="pane-dot"></span>
+          EDITOR DIRECTORY
+        </div>
+
+        <div class="pane-content">
+          <Directory/>
+
+        </div>
+
+
+
+      </section>
+      
     </main>
 
     <!-- 底部状态栏 -->
@@ -140,7 +164,7 @@ const handleCreateMermaid = (mermaidClass:string) => {
   // 左右编辑主体
   .editor-main {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 2.5fr 2.5fr 1fr;
     flex: 1;
     min-height: 0;
     overflow: hidden;
@@ -159,7 +183,13 @@ const handleCreateMermaid = (mermaidClass:string) => {
   .editor-pane {
     border-right: 4px solid #e5e5e5;
   }
-
+  .directory-pane {
+    border-left: 1px solid #e4e5e6;
+    min-width: 0;
+    min-height: 0;
+    background: #fff;
+    overflow: hidden;
+  }
   // 区域标题
   .pane-header {
     height: 36px;

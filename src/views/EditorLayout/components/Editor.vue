@@ -1,7 +1,6 @@
  <script setup lang="ts">
  import { usedocumentStore } from '@/stores/document';
-import { nanoid } from 'nanoid';
-import { diagramTemplates } from '@/utils/markdown'
+import { diagramTemplates } from '@/utils/createMermaid'
 import { ref,nextTick } from 'vue';
 
  const documentStore = usedocumentStore()
@@ -364,9 +363,30 @@ const textarea = textareaRef.value
   documentStore.activeDocument.content = selectedText.length===0?  before+ '\n' + tpl + '\n' + selectedText+after : before+ '\n' + tpl +'\n' +after
 
 }
+import { katexTemplates } from '@/utils/createKatex';
+//katex公式
+const createKatex = (type:string) => {
+  const tpl = katexTemplates[type]
+  if (!tpl) return 
+  const textarea = textareaRef.value
+  if (!textarea) return
+  tpl(textarea)
+}
+
+const createEmojy = (emojy:string) => {
+  const textarea = textareaRef.value
+  if(!textarea) return
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const content = textarea.value
+
+  documentStore.activeDocument.content= content.slice(0,start) +emojy+content.slice(start,end)+content.slice(end)
+
+}
 
 
-defineExpose({ bold,underline,italic,strikethrough,title,subscript,superscript,blockquote,unorderedList,orderedList,task,linecode,blockcode,insertLink,insertphotoLink,uploadImage,createMermaid})
+
+defineExpose({ bold,underline,italic,strikethrough,title,subscript,superscript,blockquote,unorderedList,orderedList,task,linecode,blockcode,insertLink,insertphotoLink,uploadImage,createMermaid,createKatex,createEmojy})
  </script>
  
  <template>

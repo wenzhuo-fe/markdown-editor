@@ -21,6 +21,7 @@ const dropdown3   = useDropdown()
 const dropdown4   = useDropdown()
 const dropdown5   = useDropdown()
 const dropdown6   = useDropdown()
+const dropdown7 = useDropdown()
 const dom1 = useDropdown()
 const dom2 = useDropdown()
 const fileInputRef = ref<HTMLInputElement>()
@@ -34,7 +35,7 @@ interface Props {
 const props = defineProps<Props>()
 
 
- const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid'])
+ const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid','createKatex','createEmojy'])
  
 
 
@@ -302,9 +303,25 @@ const handleMermaid = (e:MouseEvent) => {
 
 }
 
+//katex公式
+
+const handleKatex = (e:MouseEvent) => {
+  const target = (e.target as HTMLElement).closest('li')
+  if(!target) return
+  emit('createKatex',target.dataset.type)
+}
+
+const handleEmojy = (e:MouseEvent) => {
+  const target = (e.target as HTMLElement).closest('li')
+  if(!target) return
+  console.log(target.textContent);
+  emit('createEmojy',target.textContent)
+}
+
+
 //打印
 const pdfCaptureRef = ref<HTMLElement | null>(null)
-import { renderMarkdown } from '@/utils/pdfCapture';
+import { renderMarkdown } from '@/utils/renderMarkdown';
 
 const preview = computed(() => (renderMarkdown(documentStore.activeDocument.content)))
 
@@ -343,7 +360,22 @@ const handlePrint = () => {
   restore();
 };
 
+//文件的保存
 
+const handleStore = () => {
+const id = crypto.randomUUID()
+  const newStore = {
+    id: id,
+    title:'',
+    content: documentStore.activeDocument.content
+  }
+ 
+ const title =  prompt('请输入名称')
+ if(!title) return
+ newStore.title = title
+  documentStore.documentList.push(newStore)
+  documentStore.activeDocument.content = ''
+}
 
  </script>
  
@@ -472,16 +504,19 @@ const handlePrint = () => {
         <div   @mouseenter="dropdown5.enter" @mouseleave="dropdown5.leave"  class="md-editor-katex-wrapper">
                   <button class="md-editor-toolbar-item" title="katex公式" aria-label="katex公式" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-sigma lucide-sigma-square md-editor-icon" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M16 8.9V7H8l4 5-4 5h8v-1.9"></path></svg><!----></button>
 
-        <div  v-if="dropdown5.visible.value"   class="md-editor-dropdown md-editor-dropdown-hidden" style="inset-block-start: 28.9815px; inset-inline-start: 562.481px;"><div class="md-editor-dropdown-overlay"><ul class="md-editor-menu" role="menu"><li class="md-editor-menu-item md-editor-menu-item-katex" role="menuitem" tabindex="0">行内公式</li><li class="md-editor-menu-item md-editor-menu-item-katex" role="menuitem" tabindex="0">块级公式</li></ul></div></div>
+        <div  v-if="dropdown5.visible.value"   class="md-editor-dropdown md-editor-dropdown-hidden" style="inset-block-start: 28.9815px; inset-inline-start: 562.481px;"><div class="md-editor-dropdown-overlay">
+          <ul class="md-editor-menu" role="menu" @click="handleKatex"><li class="md-editor-menu-item md-editor-menu-item-katex" role="menuitem" tabindex="0" data-type="inlineKatex">行内公式</li><li class="md-editor-menu-item md-editor-menu-item-katex" role="menuitem" tabindex="0" data-type="blockKatex">块级公式</li></ul></div></div>
         </div>
 
 
         <button class="md-editor-toolbar-item" title="mark" type="button"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-highlighter md-editor-icon" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg><!----><!--]--></button>
 
         <!-- v-if -->
-        <div   @mouseenter="dropdown6.enter" @mouseleave="dropdown6.enter" class="md-editor-emojy-wrapper">
-                  <button class="md-editor-toolbar-item" title="emoji" type="button"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-face-slightly-smiling lucide-smile md-editor-icon" aria-hidden="true"><path d="M15 10V9"></path><path d="M16.472 15a6 6 0 01-8.943 0"></path><path d="M9 10V9"></path><circle cx="12" cy="12" r="10"></circle></svg><!----><!--]--></button>
+        <div   @mouseenter="dropdown6.enter" @mouseleave="dropdown6.leave" class="md-editor-emojy-wrapper">
+                  <button  class="md-editor-toolbar-item" title="emoji" type="button"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-face-slightly-smiling lucide-smile md-editor-icon" aria-hidden="true"><path d="M15 10V9"></path><path d="M16.472 15a6 6 0 01-8.943 0"></path><path d="M9 10V9"></path><circle cx="12" cy="12" r="10"></circle></svg><!----><!--]--></button>
           <!-- 插入表情 -->
+           <div class="md-editor-dropdown-overlay" v-if="dropdown6.visible.value"><div class="emoji-container">
+            <ol @click="handleEmojy" class="emojis"><!--[--><li>😀</li><li>😃</li><li>😄</li><li>😁</li><li>😆</li><li>😅</li><li>😂</li><li>🤣</li><li>🥲</li><li>🤔</li><li>😊</li><li>😇</li><li>🙂</li><li>🙃</li><li>😉</li><li>😌</li><li>😍</li><li>🥰</li><li>😘</li><li>😗</li><li>😙</li><li>😚</li><li>😋</li><li>😛</li><li>😝</li><li>😜</li><li>🤪</li><li>🤨</li><li>🧐</li><li>🤓</li><li>😎</li><li>🥸</li><li>🤩</li><li>🥳</li><li>😏</li><li>😒</li><li>😞</li><li>😔</li><li>😟</li><li>😕</li><li>🙁</li><li>👻</li><li>😣</li><li>😖</li><li>😫</li><li>😩</li><li>🥺</li><li>😢</li><li>😭</li><li>😤</li><li>😠</li><li>😡</li><li>🤬</li><li>🤯</li><li>😳</li><!--]--></ol></div></div>
         </div>
 
         <button @click="dom2.sizingEnter"  class="md-editor-toolbar-item" title="导出为PDF" type="button"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-printer md-editor-icon" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg><!----><!--]--></button>
@@ -516,7 +551,7 @@ const handlePrint = () => {
 
           <button class="md-editor-toolbar-item" title="前进" aria-label="前进" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-forward md-editor-icon" aria-hidden="true"><path d="m15 17 5-5-5-5"></path><path d="M4 18v-2a4 4 0 0 1 4-4h12"></path></svg><!----></button>
 
-        <button class="md-editor-toolbar-item" title="保存" aria-label="保存" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save md-editor-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg><!----></button>
+        <button  @click="handleStore" class="md-editor-toolbar-item" title="保存" aria-label="保存" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save md-editor-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg><!----></button>
 
       </div>
 
@@ -596,14 +631,18 @@ const handlePrint = () => {
   position: relative;
 }
 
+.md-editor-dropdown-overlay:has(> .emoji-container) {
+  position: absolute;
+  left: -156px;
+  top: 31px;
+  z-index: 100;
+}
 /* 下拉菜单 */
 .md-editor-dropdown {
   position: absolute;
   top: calc(100% + 5px);
   left: -27px !important;
   z-index: 100;
-
-  
   padding: 5px;
   background-color: #fff;
   border: 1px solid #e5e7eb;
@@ -920,5 +959,30 @@ const handlePrint = () => {
   background: #93c5fd;
   cursor: not-allowed;
 }
+.emoji-container {
+  border: 1px solid #e6e6e6;
+  padding: 5px;
+  background-color: #fff;
+  ol {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+ border: 1px solid #e6e6e6;
+  margin: 0;        
+  padding: 0;      
+       li{
+        background-color: #fff;
+    list-style: none;aspect-ratio: 1;          /* 强制正方形格子，表情不变形 */
+  display: grid;            /* 格子内部也用 grid 居中，一行搞定 */
+  place-items: center;      /* 水平垂直双居中 */
+  font-size: 20px;
+  cursor: pointer;
+  border: 1px solid #e6e6e6;
+  }
+  li:hover {
+  background: #f0f0f0;
+}
+  }                                 
+}
+
 
  </style>

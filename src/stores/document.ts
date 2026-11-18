@@ -15,12 +15,12 @@ interface taskItem {
 export const usedocumentStore = defineStore('document', () => {
   // 默认值
   let defaultDocument = {
-  id: '',
-  title: '',
+  id: '初始id',
+  title: '默认文件',
   content: ''
 }
 // active为展示属性
-  let activeId = ref("")
+  let activeId = ref("初始id")
   //  保存数据变量
  let documentList = ref<DocumentItem[]>([defaultDocument])
 
