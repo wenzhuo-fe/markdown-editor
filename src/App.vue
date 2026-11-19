@@ -4,12 +4,16 @@ import EditorLayout from '@/views/EditorLayout/index.vue'
 </script>
 
 <template>
-  
-<EditorLayout/>
+  <div class="editor-layout">
+  <EditorLayout/>
+  </div>
+
 
 </template>
 
 <style >
+
+
 .print-clone {
   display: none;
 }

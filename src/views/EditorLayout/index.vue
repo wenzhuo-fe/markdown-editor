@@ -6,7 +6,7 @@ import Preview from './components/Preview.vue'
 import directory from './components/Directory.vue';
 import { ref } from 'vue';
 import Directory from './components/Directory.vue';
-
+import { computed } from 'vue';
 
 
 
@@ -90,18 +90,38 @@ const handleShowCatalog = () => {
  showCatalog.value = showCatalog.value === false? true : false
 }
 
+
+type Mode = 'both' | 'editor' | 'preview'
+
+const mode = ref<Mode>('both')
+
+
+// 两个函数各两行，toggle 语义：已是该模式 → 回双栏
+const onlyShowEditor = () => {
+  mode.value = mode.value === 'editor' ? 'both' : 'editor'
+}
+
+const onlyShowPreview = () => {
+  mode.value = mode.value === 'preview' ? 'both' : 'preview'
+}
+
+
+
 </script>
 
 <template>
   <div class="editor-layout">
     <!-- 顶部工具栏 -->
     <header class="editor-header">
-      <Header  @showCatalog="handleShowCatalog"  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
+      <Header  @showEditor="onlyShowEditor"  @showPreview="onlyShowPreview"  @showCatalog="handleShowCatalog"  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
     </header>
 
     <!-- 左右编辑区域与目录 -->
-    <main class="editor-main" :class="{ 'has-catalog': showCatalog }">
-      <section class="editor-pane">
+    <main class="editor-main" :class="[
+      `mode-${mode}`,
+      { 'has-catalog': showCatalog ,}
+       ]">
+      <section class="editor-pane" >
         <div class="pane-header">
           <span class="pane-dot"></span>
           MARKDOWN SOURCE
@@ -167,16 +187,32 @@ const handleShowCatalog = () => {
 
   // 左右编辑主体
   .editor-main {
-    display: grid;
-    grid-template-columns: 2.5fr 2.5fr;
-    flex: 1;
-    transition: grid-template-columns .25s ease;  // ★ 轨道宽度可以过渡
-    min-height: 0;
-    overflow: hidden;
-    &.has-catalog {
-    grid-template-columns: 2.5fr 2.5fr 1fr; // 目录显示：让出一份
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  transition: grid-template-columns .25s ease;
+
+  // 恒定 3 个轨道！第三列平时宽 0
+  grid-template-columns: 2.5fr 2.5fr 0;
+
+  &.has-catalog {
+    grid-template-columns: 2.5fr 2.5fr 1fr;   // 第三列 0 → 1fr，可插值 ✔
   }
+
+  // mode 只改前两列的数字，轨道数始终是 3，全都能插值 ✔
+  &.mode-editor {
+    grid-template-columns: 1fr 0 0;
+
+    &.has-catalog { grid-template-columns: 1fr 0 1fr; }
   }
+  &.mode-preview {
+    grid-template-columns: 0 1fr 0;
+
+    &.has-catalog { grid-template-columns: 0 1fr 1fr; }
+  }
+}
+
 
   .editor-pane,
   .preview-pane {
