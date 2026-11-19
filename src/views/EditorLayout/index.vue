@@ -83,17 +83,24 @@ const handleCreateKatex = (type:string) => {
 const handleCreateEmojy = (emojy:string) => {
   editorRef.value?.createEmojy(emojy)
 }
+
+const showCatalog =ref(false)
+
+const handleShowCatalog = () => {
+ showCatalog.value = showCatalog.value === false? true : false
+}
+
 </script>
 
 <template>
   <div class="editor-layout">
     <!-- 顶部工具栏 -->
     <header class="editor-header">
-      <Header  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
+      <Header  @showCatalog="handleShowCatalog"  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
     </header>
 
     <!-- 左右编辑区域与目录 -->
-    <main class="editor-main">
+    <main class="editor-main" :class="{ 'has-catalog': showCatalog }">
       <section class="editor-pane">
         <div class="pane-header">
           <span class="pane-dot"></span>
@@ -113,7 +120,7 @@ const handleCreateEmojy = (emojy:string) => {
           <Preview />
         </div>
       </section>
-      <section class="directory-pane" >
+      <section class="directory-pane" v-if="showCatalog" >
         <div class="pane-header">
           <span class="pane-dot"></span>
           EDITOR DIRECTORY
@@ -123,9 +130,6 @@ const handleCreateEmojy = (emojy:string) => {
           <Directory/>
 
         </div>
-
-
-
       </section>
       
     </main>
@@ -164,10 +168,14 @@ const handleCreateEmojy = (emojy:string) => {
   // 左右编辑主体
   .editor-main {
     display: grid;
-    grid-template-columns: 2.5fr 2.5fr 1fr;
+    grid-template-columns: 2.5fr 2.5fr;
     flex: 1;
+    transition: grid-template-columns .25s ease;  // ★ 轨道宽度可以过渡
     min-height: 0;
     overflow: hidden;
+    &.has-catalog {
+    grid-template-columns: 2.5fr 2.5fr 1fr; // 目录显示：让出一份
+  }
   }
 
   .editor-pane,
@@ -184,7 +192,9 @@ const handleCreateEmojy = (emojy:string) => {
     border-right: 4px solid #e5e5e5;
   }
   .directory-pane {
-    border-left: 1px solid #e4e5e6;
+    display: flex;
+    flex-direction: column;
+   
     min-width: 0;
     min-height: 0;
     background: #fff;
@@ -204,9 +214,10 @@ const handleCreateEmojy = (emojy:string) => {
   }
 
   .pane-content {
-    flex: 1;
+    flex: 1; 
     min-height: 0;
     overflow: hidden;
+    border-left: 1px solid #e4e5e6;
   }
 
   // 底部状态栏

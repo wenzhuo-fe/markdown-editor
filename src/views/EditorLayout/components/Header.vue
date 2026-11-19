@@ -35,7 +35,7 @@ interface Props {
 const props = defineProps<Props>()
 
 
- const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid','createKatex','createEmojy'])
+ const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid','createKatex','createEmojy','showCatalog'])
  
 
 
@@ -570,7 +570,7 @@ const id = crypto.randomUUID()
 
         <button class="md-editor-toolbar-item" title="html代码预览" aria-label="html代码预览" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-code-xml lucide-code-2 md-editor-icon" aria-hidden="true"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg><!----></button>
 
-<button class="md-editor-toolbar-item" title="目录" aria-label="目录" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-tree md-editor-icon" aria-hidden="true"><path d="M8 5h13"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="M3 10a2 2 0 0 0 2 2h3"></path><path d="M3 5v12a2 2 0 0 0 2 2h3"></path></svg><!----></button>
+        <button  @click="emit('showCatalog')" class="md-editor-toolbar-item" title="目录" aria-label="目录" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-tree md-editor-icon" aria-hidden="true"><path d="M8 5h13"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="M3 10a2 2 0 0 0 2 2h3"></path><path d="M3 5v12a2 2 0 0 0 2 2h3"></path></svg><!----></button>
 
         <button class="md-editor-toolbar-item" title="源码地址" aria-label="源码地址" type="button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon md-editor-icon"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"><a href=""></a></path></svg></button>
       </div>
@@ -626,6 +626,9 @@ const id = crypto.randomUUID()
   &:hover {
     background-color: #f0f1f2;
   }
+}
+.isActive {
+  background-color: #f0f1f2;
 }
 .md-editor-title-wrapper,.md-editor-picture-wrapper,.md-editor-table-wrapper,.md-editor-memrmaid-wrapper,.md-editor-katex-wrapper,.md-editor-emojy-wrapper {
   position: relative;
