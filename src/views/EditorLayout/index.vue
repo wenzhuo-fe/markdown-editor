@@ -91,21 +91,33 @@ const handleShowCatalog = () => {
 }
 
 
-type Mode = 'both' | 'editor' | 'preview'
+type Mode = 'both' | 'editor' | 'preview' | 'htmlPreview'
 
 const mode = ref<Mode>('both')
 
 
 // 两个函数各两行，toggle 语义：已是该模式 → 回双栏
 const onlyShowEditor = () => {
-  mode.value = mode.value === 'editor' ? 'both' : 'editor'
+  mode.value = mode.value === 'editor' || mode.value === 'htmlPreview'? 'both' : 'editor'
 }
 
 const onlyShowPreview = () => {
-  mode.value = mode.value === 'preview' ? 'both' : 'preview'
+  mode.value = mode.value === 'preview' ? 'editor' : 'preview'
 }
 
+const handleShowHtml = () => {
+  mode.value= mode.value ==='htmlPreview'? 'editor' : 'htmlPreview'
+}
+// 把公共数据提升到父组件，两个组件分别控制两个功能
+type ViewMode = 'render' | 'source'
+  const Viewmode = ref<ViewMode>('render')
 
+const changePreview = () => {
+  Viewmode.value = 'render'
+}
+const changeHtml = () => {
+ Viewmode.value = 'source'
+}
 
 </script>
 
@@ -113,7 +125,7 @@ const onlyShowPreview = () => {
   <div class="editor-layout">
     <!-- 顶部工具栏 -->
     <header class="editor-header">
-      <Header  @showEditor="onlyShowEditor"  @showPreview="onlyShowPreview"  @showCatalog="handleShowCatalog"  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
+      <Header  :view-mode="Viewmode" @change-preview="changePreview" @change-html="changeHtml" @showEditor="onlyShowEditor"  @showHtml="handleShowHtml" @showPreview="onlyShowPreview"  @showCatalog="handleShowCatalog"  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
     </header>
 
     <!-- 左右编辑区域与目录 -->
@@ -137,7 +149,7 @@ const onlyShowPreview = () => {
           LIVE PREVIEW
         </div>
         <div class="pane-content">
-          <Preview />
+          <Preview :view-mode="Viewmode" />
         </div>
       </section>
       <section class="directory-pane" v-if="showCatalog" >
@@ -210,6 +222,12 @@ const onlyShowPreview = () => {
     grid-template-columns: 0 1fr 0;
 
     &.has-catalog { grid-template-columns: 0 1fr 1fr; }
+   &.mode-htmlPreview {
+    grid-template-columns: 2.5fr 2.5fr 0;
+    &.has-catalog {
+    grid-template-columns: 2.5fr 2.5fr 1fr;   // 第三列 0 → 1fr，可插值 ✔
+  }
+   } 
   }
 }
 

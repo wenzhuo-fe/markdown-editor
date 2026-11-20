@@ -1,13 +1,16 @@
  <script setup lang="ts">
  import { usedocumentStore } from '@/stores/document';
 import { diagramTemplates } from '@/utils/createMermaid'
-import { ref,nextTick } from 'vue';
+import { ref,nextTick, onMounted } from 'vue';
 
  const documentStore = usedocumentStore()
 
 
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
-  
+  onMounted(() => {
+    console.log(textareaRef.value);
+    
+  })
 
 
 // 通过位置来切割字符串

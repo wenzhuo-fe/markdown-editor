@@ -35,7 +35,7 @@ interface Props {
 const props = defineProps<Props>()
 
 
- const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid','createKatex','createEmojy','showCatalog','showEditor','showPreview'])
+ const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid','createKatex','createEmojy','showCatalog','showEditor','showPreview','showHtml','change-preview','change-html'])
  
 
 
@@ -377,24 +377,31 @@ const id = crypto.randomUUID()
   documentStore.activeDocument.content = ''
 }
 
-  const isSelected = ref(false)
-  const Selected = ref(false)
+type Mode = 'fst' | 'fstsec' | 'third' | 'nothing'
 
-  const previewSelected = () => {
-      
-     isSelected.value = !isSelected.value
-    
-     if (Selected.value === true) {
-      Selected.value = false
-     }
-     emit('showEditor')
+const mode = ref<Mode>('fst')
+
+
+  const firSelected = () => {
+    mode.value = mode.value==='fst' || mode.value==='fstsec'?  'nothing' : 'fst'
+    emit('showEditor')
+    emit('change-preview')
   }
 
-const onlySelected = () => {
-  Selected.value = !Selected.value
- isSelected.value = Selected.value
- emit('showPreview')
-}
+  const twoSelected = () => {
+    mode.value = mode.value === 'fstsec'? 'nothing' : 'fstsec'
+    emit('showPreview')
+  }
+
+  const thirdSelected = () => {
+    mode.value = mode.value === 'third'? 'nothing' : 'third'
+    emit('showHtml')
+    emit('change-html')
+  }
+
+  
+
+
  </script>
  
  <template>
@@ -582,11 +589,11 @@ const onlySelected = () => {
 
         <button class="md-editor-toolbar-item" title="屏幕全屏" aria-label="屏幕全屏" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-expand md-editor-icon" aria-hidden="true"><path d="m15 15 6 6"></path><path d="m15 9 6-6"></path><path d="M21 16v5h-5"></path><path d="M21 8V3h-5"></path><path d="M3 16v5h5"></path><path d="m3 21 6-6"></path><path d="M3 8V3h5"></path><path d="M9 9 3 3"></path></svg><!----></button>
 
-        <button class="md-editor-toolbar-item md-editor-toolbar-active"  @click="previewSelected":class="{'isActive' : isSelected}" title="预览" aria-label="预览" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye md-editor-icon" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg><!----></button>
+        <button class="md-editor-toolbar-item md-editor-toolbar-active"  @click="firSelected"  :class="{'isActive' : mode==='fst' || mode==='fstsec'}"  title="预览" aria-label="预览" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye md-editor-icon" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg><!----></button>
 
-        <button  class="md-editor-toolbar-item"  :class="{'isActive' : Selected}" @click="onlySelected" title="仅预览" aria-label="仅预览" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-view md-editor-icon" aria-hidden="true"><path d="M21 17v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2"></path><path d="M21 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"></path><circle cx="12" cy="12" r="1"></circle><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"></path></svg><!----></button>
+        <button  class="md-editor-toolbar-item"  :class="{'isActive' : mode==='fstsec'}" @click="twoSelected" title="仅预览" aria-label="仅预览" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-view md-editor-icon" aria-hidden="true"><path d="M21 17v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2"></path><path d="M21 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"></path><circle cx="12" cy="12" r="1"></circle><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"></path></svg><!----></button>
 
-        <button class="md-editor-toolbar-item" title="html代码预览" aria-label="html代码预览" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-code-xml lucide-code-2 md-editor-icon" aria-hidden="true"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg><!----></button>
+        <button class="md-editor-toolbar-item"   :class="{'isActive' : mode==='third'}"    @click="thirdSelected"  title="html代码预览" aria-label="html代码预览"    type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-code-xml lucide-code-2 md-editor-icon" aria-hidden="true"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg><!----></button>
 
         <button  @click="emit('showCatalog')" class="md-editor-toolbar-item" title="目录" aria-label="目录" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-tree md-editor-icon" aria-hidden="true"><path d="M8 5h13"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="M3 10a2 2 0 0 0 2 2h3"></path><path d="M3 5v12a2 2 0 0 0 2 2h3"></path></svg><!----></button>
 

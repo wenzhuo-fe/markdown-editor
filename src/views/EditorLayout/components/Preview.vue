@@ -1,14 +1,20 @@
   <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { usedocumentStore } from '@/stores/document';
-import { renderMarkdown } from '@/utils/renderMarkdown';        // ← 换到正确位置
+import { renderMarkdown } from '@/utils/renderMarkdown';        
 import { useDomReady } from '@/composables/useDomReady';
 import { useChartRender } from '@/composables/useChartRender';
 
 const documentStore = usedocumentStore();
 const previewRef = ref<HTMLElement | null>(null);
 
+  
+
+
+
 const preview = computed(() => renderMarkdown(documentStore.activeDocument.content));
+const renderedHtml = computed(() => (renderMarkdown(documentStore.activeDocument.content)));
+
 
 // 任务列表复选框可点击
 useDomReady(preview, () => {
@@ -19,14 +25,17 @@ useDomReady(preview, () => {
 
 // mermaid + echarts 渲染与销毁，全在这一个 composable 里
 useChartRender(preview, previewRef);
+const props = defineProps<{ viewMode: 'render' | 'source' }>()
 </script>
 
 
   <template>
+
     <div class="pane-content">
-      <div class="markdown-preview" v-html="preview" ref="previewRef" >
+      <div v-if="props.viewMode === 'render'" class="markdown-preview" v-html="preview" ref="previewRef" >
         
       </div>
+      <pre v-else class="markdown-preview"><code>{{ renderedHtml }}</code></pre>
     </div>
   </template>
 
