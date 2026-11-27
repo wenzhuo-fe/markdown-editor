@@ -35,7 +35,7 @@ interface Props {
 const props = defineProps<Props>()
 
 
- const emit = defineEmits(['bold','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid','createKatex','createEmojy','showCatalog','showEditor','showPreview','showHtml','change-preview','change-html'])
+ const emit = defineEmits(['bold','enterFullSearch','toggleFullScreen','undo','redo','underline','italic','strikethrough','subscript','superscript','blockquote','unorderedList','orderedList','taskList','linecode','blockcode','insertLink','insertphotoLink','uploadImage','createMermaid','createKatex','createEmojy','showCatalog','showEditor','showPreview','showHtml','change-preview','change-html'])
  
 
 
@@ -256,7 +256,7 @@ const onUpload = () => {
 
 // 表格滑动逻辑 事件委托
 const getIndex = (el: Element)  =>
-  Array.from(el.parentElement?.children ?? []).indexOf(el);
+  Array.from(el.parentElement?.children ?? []).indexOf(el);  //重点理解
 
 const handleMouseOver = (e:MouseEvent) => {
 
@@ -377,6 +377,7 @@ const id = crypto.randomUUID()
   documentStore.activeDocument.content = ''
 }
 
+//active切换逻辑
 type Mode = 'fst' | 'fstsec' | 'third' | 'nothing'
 
 const mode = ref<Mode>('fst')
@@ -459,7 +460,6 @@ const mode = ref<Mode>('fst')
        <div class="modal-header">
       <span class="modal-title">裁剪图片上传</span>
       <div class="modal-actions">
-        <button class="icon-btn" title="放大">⛶</button>
         <button class="icon-btn" title="关闭" @click="dom1.sizingLeave()">✕</button>
       </div>
     </div>
@@ -572,9 +572,9 @@ const mode = ref<Mode>('fst')
         <div class="md-editor-divider"></div>
 
 
-        <button class="md-editor-toolbar-item" title="后退" aria-label="后退" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-reply md-editor-icon" aria-hidden="true"><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path><path d="m9 17-5-5 5-5"></path></svg><!----></button>
+        <button class="md-editor-toolbar-item" @click="emit('undo')" title="后退" aria-label="后退" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-reply md-editor-icon" aria-hidden="true"><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path><path d="m9 17-5-5 5-5"></path></svg><!----></button>
 
-          <button class="md-editor-toolbar-item" title="前进" aria-label="前进" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-forward md-editor-icon" aria-hidden="true"><path d="m15 17 5-5-5-5"></path><path d="M4 18v-2a4 4 0 0 1 4-4h12"></path></svg><!----></button>
+          <button class="md-editor-toolbar-item" @click="emit('redo')" title="前进" aria-label="前进" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-forward md-editor-icon" aria-hidden="true"><path d="m15 17 5-5-5-5"></path><path d="M4 18v-2a4 4 0 0 1 4-4h12"></path></svg><!----></button>
 
         <button  @click="handleStore" class="md-editor-toolbar-item" title="保存" aria-label="保存" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save md-editor-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg><!----></button>
 
@@ -585,9 +585,9 @@ const mode = ref<Mode>('fst')
       <div class="md-editor-toolbar-right">
         <button class="md-editor-toolbar-item" title="美化" aria-label="美化" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-code lucide-code-square md-editor-icon" aria-hidden="true"><path d="m10 9-3 3 3 3"></path><path d="m14 15 3-3-3-3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg><!----></button>
 
-        <button class="md-editor-toolbar-item" title="浏览器全屏" aria-label="浏览器全屏" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2 md-editor-icon" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><!----></button>
+        <button class="md-editor-toolbar-item" @click="emit('enterFullSearch')"  title="浏览器全屏" aria-label="浏览器全屏" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2 md-editor-icon" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><!----></button>
 
-        <button class="md-editor-toolbar-item" title="屏幕全屏" aria-label="屏幕全屏" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-expand md-editor-icon" aria-hidden="true"><path d="m15 15 6 6"></path><path d="m15 9 6-6"></path><path d="M21 16v5h-5"></path><path d="M21 8V3h-5"></path><path d="M3 16v5h5"></path><path d="m3 21 6-6"></path><path d="M3 8V3h5"></path><path d="M9 9 3 3"></path></svg><!----></button>
+        <button class="md-editor-toolbar-item" @click="emit('toggleFullScreen')" title="屏幕全屏" aria-label="屏幕全屏" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-expand md-editor-icon" aria-hidden="true"><path d="m15 15 6 6"></path><path d="m15 9 6-6"></path><path d="M21 16v5h-5"></path><path d="M21 8V3h-5"></path><path d="M3 16v5h5"></path><path d="m3 21 6-6"></path><path d="M3 8V3h5"></path><path d="M9 9 3 3"></path></svg><!----></button>
 
         <button class="md-editor-toolbar-item md-editor-toolbar-active"  @click="firSelected"  :class="{'isActive' : mode==='fst' || mode==='fstsec'}"  title="预览" aria-label="预览" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye md-editor-icon" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg><!----></button>
 
@@ -596,8 +596,8 @@ const mode = ref<Mode>('fst')
         <button class="md-editor-toolbar-item"   :class="{'isActive' : mode==='third'}"    @click="thirdSelected"  title="html代码预览" aria-label="html代码预览"    type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-code-xml lucide-code-2 md-editor-icon" aria-hidden="true"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg><!----></button>
 
         <button  @click="emit('showCatalog')" class="md-editor-toolbar-item" title="目录" aria-label="目录" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-tree md-editor-icon" aria-hidden="true"><path d="M8 5h13"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="M3 10a2 2 0 0 0 2 2h3"></path><path d="M3 5v12a2 2 0 0 0 2 2h3"></path></svg><!----></button>
-
-        <button class="md-editor-toolbar-item" title="源码地址" aria-label="源码地址" type="button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon md-editor-icon"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"><a href=""></a></path></svg></button>
+        
+        <a class="md-editor-toolbar-item" title="源码地址" aria-label="源码地址"  href="https://github.com/wenzhuo-fe/markdown-editor" target="_blank" rel="noopener noreferrer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon md-editor-icon"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg></a>
       </div>
     </div>
   </div>

@@ -7,8 +7,9 @@ import directory from './components/Directory.vue';
 import { ref } from 'vue';
 import Directory from './components/Directory.vue';
 import { computed } from 'vue';
-
-
+import { useFullScreen } from '@/composables/useFullScreen.ts';
+const editorLayout = ref<HTMLElement | null>(null)
+const {isFullscreen,isSupported,toggleFullScreen} = useFullScreen(() => editorLayout.value)
 
 const editorRef = ref<InstanceType<typeof Editor> | null>(null)
 
@@ -119,13 +120,31 @@ const changeHtml = () => {
  Viewmode.value = 'source'
 }
 
+const handleUnDo = () => {
+  editorRef.value?.undo()
+}
+
+const handleReDo = () => {
+  editorRef.value?.redo()
+}
+
+const handleToggleFullScreen = () => {
+ toggleFullScreen()
+}
+
+const isFullsearch = ref(false)
+
+const handleenterFullSearch = () => {
+  isFullsearch.value = !isFullsearch.value
+}
+
 </script>
 
 <template>
-  <div class="editor-layout">
+  <div class="editor-layout" ref="editorLayout" :class="{'fullSearch': isFullsearch}">
     <!-- 顶部工具栏 -->
     <header class="editor-header">
-      <Header  :view-mode="Viewmode" @change-preview="changePreview" @change-html="changeHtml" @showEditor="onlyShowEditor"  @showHtml="handleShowHtml" @showPreview="onlyShowPreview"  @showCatalog="handleShowCatalog"  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
+      <Header  :view-mode="Viewmode" @enterFullSearch="handleenterFullSearch"  @toggleFullScreen="handleToggleFullScreen" @undo="handleUnDo" @redo="handleReDo"   @change-preview="changePreview" @change-html="changeHtml" @showEditor="onlyShowEditor"  @showHtml="handleShowHtml" @showPreview="onlyShowPreview"  @showCatalog="handleShowCatalog"  @blockcode="handleblockCode" @createEmojy="handleCreateEmojy"  @createKatex="handleCreateKatex"   @createMermaid="handleCreateMermaid" @insertphotoLink="handleinsertphotoLink" @insertLink="handleinsertLink" @linecode="handellineCode"   @bold="handleBold" @underline="handleunderLine" @italic="handleitalic" @strikethrough="handlestrikethrough"   @subscript="handleSubscript"  @superscript="handleSuperscript" @blockquote="handleBlockquote"  @unorderedList="handleunorderedList"  @orderedList="handleorderedList" @taskList="handletaskList" @uploadImage="handleuploadImage" :title="editorRef?.title"  />
     </header>
 
     <!-- 左右编辑区域与目录 -->
@@ -152,7 +171,7 @@ const changeHtml = () => {
           <Preview :view-mode="Viewmode" />
         </div>
       </section>
-      <section class="directory-pane" v-if="showCatalog" >
+      <section class="directory-pane" >
         <div class="pane-header">
           <span class="pane-dot"></span>
           EDITOR DIRECTORY
@@ -232,6 +251,17 @@ const changeHtml = () => {
 }
 
 
+&.fullSearch {
+  position: fixed;   /* 相对视口定位，无视滚动条和父容器 */
+  inset: 0;          /* top/right/bottom/left 全为 0 → 撑满整个窗口 */
+  z-index: 999;      /* 压在页面其他内容之上 */
+  background: #fff;  /* 必须给底色，否则 body 背景透出来 */
+   width: 100%;          // 覆盖 82
+    height: 100%;         // 覆盖 700p
+    max-width: none;      // 覆盖 1633px，不清的话宽度会被卡在 1633
+    margin: 0;            // 覆盖 8px auto
+    border: none;         // 可选：全屏态不
+}
   .editor-pane,
   .preview-pane {
     display: flex;
@@ -299,5 +329,15 @@ const changeHtml = () => {
     }
   }
 }
+.editor-layout:fullscreen {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background: #ffffff;
+}
 
+/* 全屏时让编辑区域占满剩余空间 */
+.editor-layout:fullscreen .editor-container {
+  height: calc(100% - 50px);
+}
 </style>

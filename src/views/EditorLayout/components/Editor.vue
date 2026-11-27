@@ -7,10 +7,7 @@ import { ref,nextTick, onMounted } from 'vue';
 
 
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
-  onMounted(() => {
-    console.log(textareaRef.value);
-    
-  })
+  
 
 
 // 通过位置来切割字符串
@@ -388,14 +385,48 @@ const createEmojy = (emojy:string) => {
 }
 
 
+//后退与前进逻辑
+const undoStack: string[] = []   
 
-defineExpose({ bold,underline,italic,strikethrough,title,subscript,superscript,blockquote,unorderedList,orderedList,task,linecode,blockcode,insertLink,insertphotoLink,uploadImage,createMermaid,createKatex,createEmojy})
+const redoStack: string[] = []   
+let last = documentStore.activeDocument.content
+
+
+const onInput = () => {
+ //输入，自动装进数组
+ undoStack.push(last) //更新前的文本
+  redoStack.length = 0
+ last = documentStore.activeDocument.content //再保存更新后的文本
+}
+
+//回退
+const undo = () => {
+  if (!undoStack.length) return
+  redoStack.push(documentStore.activeDocument.content)  //保存现在的
+  documentStore.activeDocument.content = undoStack.pop()!
+  last = documentStore.activeDocument.content //再保存更新后的文本
+}
+//前进
+const redo = () => {
+ 
+  
+  if(!redoStack.length) return
+  undoStack.push(documentStore.activeDocument.content)
+documentStore.activeDocument.content = redoStack.pop()! 
+  last = documentStore.activeDocument.content //再保存更新后的文本
+}
+
+
+
+
+
+defineExpose({ bold,underline,italic,strikethrough,title,subscript,superscript,blockquote,unorderedList,orderedList,task,linecode,blockcode,insertLink,insertphotoLink,uploadImage,createMermaid,createKatex,createEmojy,undo,redo})
  </script>
  
  <template>
   
     <div class="pane-content">
-    <textarea   ref="textareaRef" v-model="documentStore.activeDocument.content" class="markdown-input"></textarea>
+    <textarea   ref="textareaRef" v-model="documentStore.activeDocument.content" @input="onInput" class="markdown-input"></textarea>
   </div>
   
    
